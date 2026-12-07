@@ -1,0 +1,33 @@
+name: DIYPets submission validation
+on:
+  push:
+    branches: [validate/diypets-external-pr]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: pnpm install --frozen-lockfile
+        working-directory: bin
+      - run: |
+          pnpm exec tsx generate-skill-marketplace.ts
+          pnpm exec tsx generate-agents-marketplace.ts
+          pnpm exec tsx generate-mcps-marketplace.ts
+          pnpm test
+          pnpm run typecheck:plugins
+          pnpm run typecheck:mcps
+          pnpm exec tsx generate-plugins-marketplace.ts
+        working-directory: bin
+      - run: git diff --stat && git diff -- mcps/marketplace.yaml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated-mcp-catalog
+          path: mcps/marketplace.yaml
